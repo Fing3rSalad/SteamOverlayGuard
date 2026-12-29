@@ -32,7 +32,7 @@ function Panel() {
     {["starting","error","offline"].includes(info.state) && <PanelSectionRow>
       <ButtonItem layout="below" onClick={() => void restart()}>{t[6]}</ButtonItem>
     </PanelSectionRow>}
-    <PanelSectionRow><small>v0.2.5</small></PanelSectionRow>
+    <PanelSectionRow><small>v0.2.6</small></PanelSectionRow>
   </PanelSection>;
 }
 export default definePlugin(() => {

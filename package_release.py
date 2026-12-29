@@ -12,7 +12,7 @@ def main():
     if f'VERSION = "{VERSION}"' not in (ROOT / "main.py").read_text(encoding="utf-8"):
         raise SystemExit("Backend version mismatch")
     bundle = (ROOT / "dist/index.js").read_text(encoding="utf-8")
-    if "guard_status" not in bundle or "set_menu" in bundle:
+    if f"v{VERSION}" not in bundle or "guard_status" not in bundle or "set_menu" in bundle:
         raise SystemExit("Rebuild the Decky frontend")
     path = ROOT / "build" / f"SteamOverlayGuard-v{VERSION}.zip"
     path.parent.mkdir(exist_ok=True)

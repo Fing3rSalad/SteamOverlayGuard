@@ -6,7 +6,9 @@
 
 With Steam Input disabled, some games still respond to controller input while you navigate the Steam menu or Quick Access Menu (QAM). Browsing Decky settings can move your character or confirm a selection in the game. Steam Overlay Guard intercepts those inputs and forwards them to Steam, preserving the button prompts for your active controller.
 
-This is especially useful for emulators and recompiled console games that need direct access to the DualSense Edge gyroscope. The standalone plugin is a prototype. The main goal is to integrate this feature into the system settings of [Legion Go 2 Controller](https://github.com/Fing3rSalad/legion-go-2-controller).
+This is especially useful for emulators and recompiled console games that need direct access to the DualSense Edge gyroscope. Steam Overlay Guard works on its own.
+
+**Use only one relay.** [Legion Go 2 Controller](https://github.com/Fing3rSalad/legion-go-2-controller) includes per-game protection from version 1.4.0 onward. If you use that feature, uninstall the standalone plugin. If you prefer automatic protection without the full controller plugin, use this standalone version.
 
 [Download the latest Decky release](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/latest)
 
@@ -19,18 +21,23 @@ This is especially useful for emulators and recompiled console games that need d
 | Steam Deck (`deck-uhid`) | Always bypassed, including when switching targets in-game. Keep Steam Input enabled for this target. |
 | Other targets, external controllers or multiple controllers | Unsupported |
 
-Version 0.2.5 follows **the active virtual target**, regardless of the game's Steam Input setting. There is no per-game toggle yet. The plugin leaves controller targets, profiles and launch options untouched, including options managed by OptiMako.
+Version 0.2.6 follows **the active virtual target**, regardless of the game's Steam Input setting. Protection applies to all games without a per-game switch. The plugin leaves controller targets, profiles and launch options untouched, including options managed by OptiMako.
 
 Launch games through Steam as usual. The same mechanism can work with non-Steam shortcuts, emulators and Proton games. You do not need to install libraries in individual game folders. Testing on the Legion Go 2 covered Faceship, Super Mario Odyssey and Super Mario Galaxy. Compatibility may vary by game.
 
+## Changes in 0.2.6
+
+- Steam and QAM button presses follow the native route. Pressing the same button again should close the menu once without reopening it.
+- After wake, the relay can recover from two resets to `Pass` within ten seconds if the same game, menu, controller and route remain active. A target change or native menu press cancels recovery.
+
 ## Install and verify
 
-1. With Decky Loader installed, download **SteamOverlayGuard-v0.2.5.zip** from the [release assets](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/tag/v0.2.5). GitHub's automatic “Source code” archives are for development.
+1. With Decky Loader installed, download **SteamOverlayGuard-v0.2.6.zip** from the [release assets](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/tag/v0.2.6). GitHub's automatic “Source code” archives are for development.
 2. Enable developer mode in Decky settings. Choose the option to install from a ZIP file and select the archive without extracting it.
 3. Launch a game with either supported target. The relay starts automatically when the plugin loads. Open the QAM and go to **Decky → Steam Overlay Guard** to check its status.
 4. At a safe point in the game, try the D-pad, left stick, Confirm, Back and shoulder buttons in both menus. Check that the game ignores menu navigation and responds again when you close each menu. With a DualSense Edge, check the gyro before and after each test.
 
-To remove the prototype, close the game and uninstall Steam Overlay Guard through Decky.
+To remove the plugin, close the game and uninstall Steam Overlay Guard through Decky.
 
 ## How it works and known limitations
 
@@ -48,7 +55,8 @@ I maintain this version for the Legion Go 2 only. I won't be supporting other mo
 1. On the target handheld, inspect `GamepadOrder` through the `org.shadowblip.InputPlumber` D-Bus service. Record the built-in composite device's exact name, interception mode, `TargetDevices` and `DbusDevices`. Verify that it exposes one virtual gamepad and one D-Bus route emitting `InputEvent` signals.
 2. In [guard.py](guard.py), replace the `Lenovo Legion Go 2` name check in `detect()` with an explicit list of verified models. Keep the mode, D-Bus owner and routing checks. Keep `deck-uhid` excluded. For the same two virtual targets, start with the existing `TYPES` table.
 3. Check the Big Picture window name, X11 display, button mappings and controller prompts. In Game Mode with a game running and the relay stopped, run `/usr/bin/python3 -IBu guard.py --check`. This read-only diagnostic should report `ready` before you test interception.
-4. Test both menus on real hardware, including held buttons, gyro input, target changes, suspend and resume, reboot and crash recovery. If your composite device is number 0, use `inputplumber device 0 intercept get` to verify that it returns to `Pass`.
+4. Verify that the device sends Steam and QAM presses natively when returning to `Pass`. The relay ignores `ui_guide` and `ui_quick` to avoid double toggles. If your device lacks this native route, adapt `Guard.event()` and the corresponding tests.
+5. Test both menus on real hardware, including held buttons, gyro input, target changes, suspend and resume, reboot and crash recovery. If your composite device is number 0, use `inputplumber device 0 intercept get` to verify that it returns to `Pass`.
 
 A USB or Bluetooth controller that bypasses InputPlumber requires a separate interception mechanism. Adding its name to the list alone will not work.
 

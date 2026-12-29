@@ -6,9 +6,16 @@
 
 Quand Steam Input est désactivé, certains jeux reçoivent aussi les commandes utilisées dans le menu Steam et le menu d’accès rapide (QAM). On peut ainsi déplacer un personnage ou valider une action en parcourant les réglages de Decky. Steam Overlay Guard intercepte les commandes de la manette pendant la navigation et les transmet à Steam avec les glyphes de la cible active.
 
-Ce comportement est particulièrement utile pour les émulateurs et les jeux console recompilés sur PC qui ont besoin d’un accès direct au gyroscope de la DualSense Edge. Le plugin autonome sert de prototype. La priorité est d’intégrer cette fonction aux paramètres système de [Legion Go 2 Controller](https://github.com/Fing3rSalad/legion-go-2-controller).
+Ce comportement est particulièrement utile pour les émulateurs et les jeux console recompilés sur PC qui ont besoin d’un accès direct au gyroscope de la DualSense Edge. Steam Overlay Guard fonctionne de manière autonome.
+
+**Utilisez un seul relais à la fois.** [Legion Go 2 Controller](https://github.com/Fing3rSalad/legion-go-2-controller) propose une protection par profil de jeu depuis la version 1.4.0. Si vous utilisez cette fonction, désinstallez le plugin autonome. Si vous préférez une protection automatique sans installer le plugin complet, choisissez cette version autonome.
 
 [ Télécharger la dernière version pour Decky ](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/latest)
+
+## Nouveautés de la version 0.2.6
+
+- Les boutons Steam et QAM suivent le chemin natif. Un second appui sur le même bouton doit fermer le menu sans le rouvrir.
+- Dans les dix secondes qui suivent le réveil, le relais peut rétablir la protection après deux retours en mode `Pass` si le jeu, le menu, la manette et le routage restent identiques. Un changement de cible ou un appui sur Steam ou QAM annule cette récupération.
 
 ## Compatibilité
 
@@ -19,18 +26,18 @@ Ce comportement est particulièrement utile pour les émulateurs et les jeux con
 | Steam Deck (`deck-uhid`) | Toujours exclue, même lors d’un changement en jeu. Steam Input doit rester activé pour cette cible. |
 | Autres cibles, manettes externes ou plusieurs contrôleurs | Hors du périmètre pris en charge |
 
-La version 0.2.5 suit **la cible virtuelle active**, quel que soit le réglage Steam Input du jeu. Elle ne propose pas encore d’interrupteur par profil. Elle ne change ni la cible, ni les profils, ni les options de lancement utilisées notamment par OptiMako.
+La version 0.2.6 suit **la cible virtuelle active**, quel que soit le réglage Steam Input du jeu. La protection s’applique à tous les jeux sans interrupteur par profil. Elle ne change ni la cible, ni les profils, ni les options de lancement utilisées notamment par OptiMako.
 
 Lancez les jeux depuis Steam comme d’habitude. Les raccourcis non-Steam, les émulateurs et les jeux Proton peuvent bénéficier du même mécanisme. Aucune bibliothèque à placer dans les jeux. Les essais sur Legion Go 2 ont notamment couvert Faceship, Super Mario Odyssey et Super Mario Galaxy. La compatibilité de chaque jeu reste à vérifier.
 
 ## Installer et vérifier
 
-1. Avec Decky Loader installé, téléchargez **SteamOverlayGuard-v0.2.5.zip** dans les [fichiers de la version](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/tag/v0.2.5). Les archives automatiques « Source code » servent au développement.
+1. Avec Decky Loader installé, téléchargez **SteamOverlayGuard-v0.2.6.zip** dans les [fichiers de la version](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/tag/v0.2.6). Les archives automatiques « Source code » servent au développement.
 2. Dans les réglages de Decky, activez le mode développeur et utilisez l’installation depuis un fichier ZIP. Sélectionnez l’archive intacte.
 3. Lancez un jeu avec une des deux cibles prises en charge. Le relais démarre automatiquement au chargement du plugin. Ouvrez le QAM puis Decky → Steam Overlay Guard pour consulter son état.
 4. Dans un endroit sans risque pour votre partie, essayez la croix, le stick gauche, Valider, Retour et L1/R1 dans les deux menus. Vérifiez que le jeu reste immobile et que les commandes reviennent à la fermeture. Avec une DualSense Edge, vérifiez aussi le gyro avant et après.
 
-Pour retirer le prototype, fermez le jeu puis désinstallez Steam Overlay Guard dans Decky.
+Pour retirer le plugin, fermez le jeu puis désinstallez Steam Overlay Guard dans Decky.
 
 ## Fonctionnement et limites
 
@@ -48,7 +55,8 @@ Je maintiens cette version pour la Legion Go 2 uniquement. Je ne prendrai pas en
 1. Sur la console cible, inspectez `GamepadOrder` du gestionnaire D-Bus `org.shadowblip.InputPlumber`. Relevez le nom exact du composite intégré, son mode, ses `TargetDevices` et ses `DbusDevices`. Vérifiez la présence d’une seule manette virtuelle et d’une seule route qui émet les signaux `InputEvent`.
 2. Dans [guard.py](guard.py), adaptez le test du nom `Lenovo Legion Go 2` dans `detect()` avec une liste explicite de modèles vérifiés. Conservez les contrôles du mode, du propriétaire D-Bus et du routage. Gardez `deck-uhid` exclu. Pour les deux mêmes cibles virtuelles, commencez avec la table `TYPES` existante.
 3. Vérifiez le nom de la fenêtre Big Picture, l’affichage X11, la correspondance des boutons et les glyphes. En mode Jeu avec un jeu actif et le relais arrêté, lancez `/usr/bin/python3 -IBu guard.py --check`. Ce diagnostic en lecture seule doit aboutir à `ready` avant un essai d’interception.
-4. Testez sur matériel réel les deux menus, les boutons maintenus, le gyro, les changements de cible, la veille, le redémarrage et la reprise après panne. Vérifiez le retour en mode `Pass` avec `inputplumber device 0 intercept get` si le composite concerné est le numéro 0.
+4. Vérifiez que la console transmet les appuis Steam et QAM lors du retour en mode `Pass`. Le relais ignore `ui_guide` et `ui_quick` pour éviter un double déclenchement. Si la console ne les transmet pas, adaptez `Guard.event()` et les tests associés.
+5. Testez sur matériel réel les deux menus, les boutons maintenus, le gyro, les changements de cible, la veille, le redémarrage et la reprise après panne. Vérifiez le retour en mode `Pass` avec `inputplumber device 0 intercept get` si le composite concerné est le numéro 0.
 
 Une manette USB ou Bluetooth qui contourne InputPlumber demande un autre mécanisme d’interception. Ajouter son nom à la liste ne suffit pas.
 

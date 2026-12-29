@@ -24,7 +24,6 @@ PROPS = "org.freedesktop.DBus.Properties"
 OM = "org.freedesktop.DBus.ObjectManager"
 TYPES = {"ds5-edge": 48, "xbox-elite": 46}
 KEYS = dict(zip("accept back action context l1 r1 l2 r2 up down left right select option l3 r3".split(), range(1, 17)))
-KEYS.update(guide=27, quick=28)
 # Watch readiness edges without consuming X11, D-Bus or backend data. An idle
 # menu has no deadline. Only an outstanding event requires a GLib reply.
 RECOVERY = """
@@ -131,7 +130,7 @@ class Guard:
         self.started = None
         self.sleep_session = self.focus_timer = None
         self.wake_until = 0
-        self.can_restore = False
+        self.restores_left = 0
         self.bus.add_signal_receiver(self.sleep_changed, "PrepareForSleep", "org.freedesktop.login1.Manager",
                                      bus_name="org.freedesktop.login1", path="/org/freedesktop/login1")
         self.bus.add_signal_receiver(self.changed, "PropertiesChanged", PROPS, bus_name=SERVICE, path_keyword="path",
@@ -247,7 +246,7 @@ class Guard:
         elif self.sleep_session == self.generation and self.backup:
             self.sleep_session = None
             self.wake_until = time.monotonic() + 10
-            self.can_restore = True
+            self.restores_left = 2
 
     def update_focus(self, state, expired=False):
         # Steam briefly drops focus twice during the wake video.
@@ -292,6 +291,7 @@ class Guard:
         if self.display.pending_events():
             GLib.idle_add(self.drain)
         self.release_buttons()
+        self.restores_left = 0
         self.identity = device
         index, _, style = self.args
         kind = TYPES[device[3]]
@@ -325,7 +325,7 @@ class Guard:
                 started = time.monotonic()
                 mode = self.props.Get(COMPOSITE, "InterceptMode", timeout=1)
                 if mode != 3:
-                    if (mode == 1 and self.can_restore and started < self.wake_until
+                    if (mode == 1 and self.restores_left and started < self.wake_until
                             and self.restore_wake(started)):
                         return
                     return self.stop("external mode", disarm=True)
@@ -333,9 +333,9 @@ class Guard:
                 self.retarget()
 
     def restore_wake(self, started):
-        # At most one Pass reset per uninterrupted menu. Keep the original
-        # Steam session, D-Bus subscription and independent recovery helper.
-        self.can_restore = False
+        # Device reconnection and profile reload can each reset Pass once.
+        # Only a new suspend/resume cycle can replenish this allowance.
+        self.restores_left -= 1
         if (self.identity[3] not in TYPES or detect(self.bus) != self.identity
                 or self.ws.get_state() != Soup.WebsocketState.OPEN or self.backup.poll() is not None):
             return False
@@ -561,14 +561,22 @@ class Guard:
     def event(self, key, value):
         if not self.backup or self.focus_timer is not None:
             return
-        b = KEYS.get(key.removeprefix("ui_"))
+        key = key.removeprefix("ui_")
+        # Steam receives the native menu press as InputPlumber returns to Pass.
+        # A second, relayed press would immediately reopen the panel.
+        if key in ("guide", "quick"):
+            if value >= 0.55:
+                self.cancel_repeats()
+                self.restores_left = 0
+            return
+        b = KEYS.get(key)
         if not b:
             return
         down = value >= (0.3 if b in self.held else 0.55)
         if (b in self.held) == down:
             return
         (self.held.add if down else self.held.discard)(b)
-        if down and b in (1, 2, 27, 28):
+        if down and b in (1, 2):
             self.cancel_repeats()
         self.forward(b, down)
         if 9 <= b <= 12:
@@ -584,7 +592,7 @@ class Guard:
 
     def stop(self, reason, disarm=False):
         self.wake_until = 0
-        self.can_restore = False
+        self.restores_left = 0
         self.sleep_session = None
         if self.focus_timer is not None:
             GLib.source_remove(self.focus_timer)

@@ -109,20 +109,49 @@ class TestGuard(unittest.TestCase):
         self.mode = mode
         self.g.changed(guard.COMPOSITE, {"InterceptMode": mode}, [], "/composite", ":1.1")
 
+    def test_menu_buttons_use_native_route_even_after_resume(self):
+        for target in guard.TYPES:
+            for key in ("ui_guide", "ui_quick", "guide", "quick"):
+                with self.subTest(target=target, key=key):
+                    self.wake(target)
+                    g = self.g
+                    ws = g.ws
+                    g.event("ui_left", 1)
+                    self.assertTrue(g.repeats)
+                    ws.send_text.reset_mock()
+                    g.event(key, 1)
+                    g.event(key, 0)
+                    ws.send_text.assert_not_called()
+                    self.assertFalse(g.repeats)
+                    self.assertEqual(g.held, {11})
+                    self.reset_mode()
+                    self.assertEqual(self.mode, 1)
+                    self.assertIsNone(g.backup)
+                    self.assertEqual(ws.send_text.call_count, 1)
+                    self.assertIn("OnButtonUp(11,", str(ws.send_text.call_args))
+
+    def test_wake_allowance_does_not_follow_target_switch(self):
+        self.wake()
+        self.detect.return_value = (":1.1", "/composite", "/dbus0", "xbox-elite")
+        self.g.retarget()
+        self.assertEqual(self.mode, 3)
+        self.reset_mode()
+        self.assertEqual(self.mode, 1)
+        self.assertIsNone(self.g.backup)
+
     def test_wake_video(self):
         for target in guard.TYPES:
             self.wake(target)
             g = self.g
             session = g.ws, g.route, g.setup_timer, g.backup
-            for i in range(2):
+            for _ in range(2):
                 g.update_focus((555, 1, 0))
                 g.event("ui_down", 1)
                 self.assertFalse(g.held)
                 g.update_focus((555, 1, 1))
-                if i == 0:
-                    g.event("ui_up", 1)
-                    self.reset_mode()
-                    self.assertFalse(g.held or g.repeats)
+                g.event("ui_up", 1)
+                self.reset_mode()
+                self.assertFalse(g.held or g.repeats)
                 self.assertEqual(self.mode, 3)
                 self.assertEqual(session, (g.ws, g.route, g.setup_timer, g.backup))
             self.reset_mode()
