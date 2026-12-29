@@ -1,103 +1,48 @@
-import { callable, definePlugin } from "@decky/api";
-import { Field, PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
-import { useEffect, useRef, useState } from "react";
+import { addEventListener, callable, definePlugin, removeEventListener } from "@decky/api";
+import { ButtonItem, Field, PanelSection, PanelSectionRow, staticClasses } from "@decky/ui";
+import { useEffect, useState } from "react";
 
-type ServiceStatus = {
-  enabled: boolean;
-  autostart: boolean;
-  autostart_available: boolean;
-  state: "off" | "waiting" | "guarding" | "error";
-  detail?: string;
-};
-
-const getStatus = callable<[], ServiceStatus>("get_status");
-const setEnabled = callable<[boolean], ServiceStatus>("set_enabled");
-const setAutostart = callable<[boolean], ServiceStatus>("set_autostart");
+type Status = { state: "starting" | "idle" | "active" | "bypass" | "error" | "offline"; target?: string };
+const status = callable<[], Status>("get_status");
+const restart = callable<[], void>("restart");
+const steamReady = callable<[], void>("steam_ready");
 const labels = {
-  off: "Service arrêté",
-  waiting: "En attente d’un menu Steam en jeu",
-  guarding: "Relais manette actif dans le menu Steam",
-  error: "Service indisponible",
+  fr: ["Démarrage…", "En attente d’un menu en jeu", "Protection active", "Protection ignorée", "Protection suspendue", "Relais arrêté", "Relancer le relais", "Activation automatique pour DualSense Edge et Xbox Elite, quel que soit le réglage Steam Input."],
+  en: ["Starting…", "Waiting for an in-game menu", "Protection active", "Bypassed", "Protection paused", "Relay offline", "Restart relay", "Automatic for DualSense Edge and Xbox Elite regardless of Steam Input settings."],
+  de: ["Start…", "Warten auf das Spielmenü", "Schutz aktiv", "Schutz übersprungen", "Schutz pausiert", "Weiterleitung beendet", "Neu starten", "Automatisch für DualSense Edge und Xbox Elite unabhängig von Steam Input."],
+  es: ["Iniciando…", "Esperando el menú en el juego", "Protección activa", "Sin protección", "Protección en pausa", "Servicio detenido", "Reiniciar", "Automático para DualSense Edge y Xbox Elite con o sin Steam Input."],
 };
-
-function Settings() {
-  const [status, setStatus] = useState<ServiceStatus>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const updating = useRef(false);
-  const revision = useRef(0);
-  const operationError = useRef("");
-
+function Panel() {
+  const t = labels[navigator.language.split("-")[0] as keyof typeof labels] ?? labels.en;
+  const [info, setInfo] = useState<Status>({ state: "starting" });
   useEffect(() => {
-    let active = true;
-    async function refresh() {
-      if (updating.current) return;
-      const request = ++revision.current;
-      try {
-        const next = await getStatus();
-        if (active && request === revision.current) {
-          setStatus(next);
-          setError(operationError.current);
-        }
-      } catch {
-        if (active && request === revision.current) setError("Connexion au service Decky indisponible.");
-      }
-    }
-    void refresh();
-    const timer = window.setInterval(refresh, 1500);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
+    let initial = true;
+    const listener = addEventListener<[Status]>("guard_status", value => {
+      initial = false;
+      setInfo(value);
+    });
+    void status().then(value => { if (initial) setInfo(value); })
+      .catch(() => { if (initial) setInfo({ state: "offline" }); });
+    return () => { initial = false; removeEventListener("guard_status", listener); };
   }, []);
-
-  async function toggle(update: (value: boolean) => Promise<ServiceStatus>, enabled: boolean, failure: string) {
-    if (updating.current) return;
-    updating.current = true;
-    revision.current++;
-    setBusy(true);
-    operationError.current = "";
-    setError("");
-    try {
-      setStatus(await update(enabled));
-    } catch {
-      operationError.current = failure;
-      setError(failure);
-    } finally {
-      updating.current = false;
-      setBusy(false);
-    }
-  }
-
-  return (
-    <PanelSection>
-      <PanelSectionRow>
-        <ToggleField
-          label="Activer le relais"
-          checked={status?.enabled ?? false}
-          disabled={!status || busy}
-          onChange={(on) => void toggle(setEnabled, on, "Impossible de changer l’état du service.")}
-        />
-      </PanelSectionRow>
-      <PanelSectionRow>
-        <ToggleField
-          label="Lancer au démarrage"
-          description={status && !status.autostart_available ? "Réglage de démarrage indisponible." : "Active le relais au prochain chargement de Decky."}
-          checked={status?.autostart ?? false}
-          disabled={!status?.autostart_available || busy}
-          onChange={(on) => void toggle(setAutostart, on, "Impossible d’enregistrer le réglage de démarrage.")}
-        />
-      </PanelSectionRow>
-      <PanelSectionRow>
-        <Field label={error || (status ? labels[status.state] : "Connexion au service…")} description={status?.detail} />
-      </PanelSectionRow>
-    </PanelSection>
-  );
+  const pad = info.target === "ds5-edge" ? "DualSense Edge" : info.target === "xbox-elite" ? "Xbox Elite" : info.target;
+  return <PanelSection>
+    <PanelSectionRow><Field label={t[["starting","idle","active","bypass","error","offline"].indexOf(info.state)]}
+      description={t[7]}>{pad}</Field></PanelSectionRow>
+    {["starting","error","offline"].includes(info.state) && <PanelSectionRow>
+      <ButtonItem layout="below" onClick={() => void restart()}>{t[6]}</ButtonItem>
+    </PanelSectionRow>}
+    <PanelSectionRow><small>v0.2.5</small></PanelSectionRow>
+  </PanelSection>;
 }
-
-export default definePlugin(() => ({
-  name: "SteamOverlayGuard",
-  titleView: <div>SteamOverlayGuard</div>,
-  content: <Settings />,
-  icon: <span aria-hidden="true">◈</span>,
-}));
+export default definePlugin(() => {
+  // Decky loads this module in Steam even when the QAM stays closed.
+  void steamReady().catch(error => console.error("Steam Overlay Guard startup", error));
+  return {
+    name: "Steam Overlay Guard",
+    titleView: <div className={staticClasses.Title}>Steam Overlay Guard</div>,
+    content: <Panel />,
+    icon: <span aria-hidden="true">⛨</span>,
+    onDismount: () => {},
+  };
+});

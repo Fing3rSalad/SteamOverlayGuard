@@ -1,11 +1,11 @@
 {
-  "name": "SteamOverlayGuard",
-  "author": "Codex",
-  "flags": ["root"],
+  "name": "Steam Overlay Guard",
+  "author": "Steam Overlay Guard contributors",
+  "flags": [],
   "api_version": 1,
   "publish": {
-    "tags": ["Bazzite", "InputPlumber", "DualSense", "alpha", "root"],
-    "description": "Isole le jeu des commandes de la DualSense pendant la navigation dans les menus Steam.",
+    "tags": ["controller", "dualsense", "xbox", "overlay"],
+    "description": "Protect games from overlay controls on DualSense Edge and Xbox Elite with InputPlumber.",
     "image": ""
   }
 }
