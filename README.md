@@ -1,58 +1,60 @@
 # Steam Overlay Guard
 
-**Plugin Decky expérimental pour la Lenovo Legion Go 2 sous Bazzite en mode Jeu.**
+**English** · [Français](README.fr.md)
 
-Quand Steam Input est désactivé, certains jeux reçoivent aussi les commandes utilisées dans le menu Steam et le menu d’accès rapide (QAM). On peut ainsi déplacer un personnage ou valider une action en parcourant les réglages de Decky. Steam Overlay Guard intercepte les commandes de la manette pendant la navigation et les transmet à Steam avec les glyphes de la cible active.
+**An experimental Decky plugin for the Lenovo Legion Go 2 running Bazzite in Game Mode.**
 
-Ce comportement est particulièrement utile pour les émulateurs et les jeux console recompilés sur PC qui ont besoin d’un accès direct au gyroscope de la DualSense Edge. Le plugin autonome sert de prototype. La priorité est d’intégrer cette fonction aux paramètres système de [Legion Go 2 Controller](https://github.com/Fing3rSalad/legion-go-2-controller).
+With Steam Input disabled, some games still respond to controller input while you navigate the Steam menu or Quick Access Menu (QAM). Browsing Decky settings can move your character or confirm a selection in the game. Steam Overlay Guard intercepts those inputs and forwards them to Steam, preserving the button prompts for your active controller.
 
-[ Télécharger la dernière version pour Decky ](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/latest)
+This is especially useful for emulators and recompiled console games that need direct access to the DualSense Edge gyroscope. The standalone plugin is a prototype. The main goal is to integrate this feature into the system settings of [Legion Go 2 Controller](https://github.com/Fing3rSalad/legion-go-2-controller).
 
-## Compatibilité
+[Download the latest Decky release](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/latest)
 
-| Cible virtuelle InputPlumber | Comportement |
+## Compatibility
+
+| InputPlumber virtual target | Behavior |
 | --- | --- |
-| DualSense Edge (`ds5-edge`) | Protection automatique et glyphes PlayStation |
-| Xbox Elite (`xbox-elite`) | Protection automatique et glyphes Xbox |
-| Steam Deck (`deck-uhid`) | Toujours exclue, même lors d’un changement en jeu. Steam Input doit rester activé pour cette cible. |
-| Autres cibles, manettes externes ou plusieurs contrôleurs | Hors du périmètre pris en charge |
+| DualSense Edge (`ds5-edge`) | Automatic protection with PlayStation button prompts |
+| Xbox Elite (`xbox-elite`) | Automatic protection with Xbox button prompts |
+| Steam Deck (`deck-uhid`) | Always bypassed, including when switching targets in-game. Keep Steam Input enabled for this target. |
+| Other targets, external controllers or multiple controllers | Unsupported |
 
-La version 0.2.5 suit **la cible virtuelle active**, quel que soit le réglage Steam Input du jeu. Elle ne propose pas encore d’interrupteur par profil. Elle ne change ni la cible, ni les profils, ni les options de lancement utilisées notamment par OptiMako.
+Version 0.2.5 follows **the active virtual target**, regardless of the game's Steam Input setting. There is no per-game toggle yet. The plugin leaves controller targets, profiles and launch options untouched, including options managed by OptiMako.
 
-Lancez les jeux depuis Steam comme d’habitude. Les raccourcis non-Steam, les émulateurs et les jeux Proton peuvent bénéficier du même mécanisme. Aucune bibliothèque à placer dans les jeux. Les essais sur Legion Go 2 ont notamment couvert Faceship, Super Mario Odyssey et Super Mario Galaxy. La compatibilité de chaque jeu reste à vérifier.
+Launch games through Steam as usual. The same mechanism can work with non-Steam shortcuts, emulators and Proton games. You do not need to install libraries in individual game folders. Testing on the Legion Go 2 covered Faceship, Super Mario Odyssey and Super Mario Galaxy. Compatibility may vary by game.
 
-## Installer et vérifier
+## Install and verify
 
-1. Avec Decky Loader installé, téléchargez **SteamOverlayGuard-v0.2.5.zip** dans les [fichiers de la version](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/tag/v0.2.5). Les archives automatiques « Source code » servent au développement.
-2. Dans les réglages de Decky, activez le mode développeur et utilisez l’installation depuis un fichier ZIP. Sélectionnez l’archive intacte.
-3. Lancez un jeu avec une des deux cibles prises en charge. Le relais démarre automatiquement au chargement du plugin. Ouvrez le QAM puis Decky → Steam Overlay Guard pour consulter son état.
-4. Dans un endroit sans risque pour votre partie, essayez la croix, le stick gauche, Valider, Retour et L1/R1 dans les deux menus. Vérifiez que le jeu reste immobile et que les commandes reviennent à la fermeture. Avec une DualSense Edge, vérifiez aussi le gyro avant et après.
+1. With Decky Loader installed, download **SteamOverlayGuard-v0.2.5.zip** from the [release assets](https://github.com/Fing3rSalad/SteamOverlayGuard/releases/tag/v0.2.5). GitHub's automatic “Source code” archives are for development.
+2. Enable developer mode in Decky settings. Choose the option to install from a ZIP file and select the archive without extracting it.
+3. Launch a game with either supported target. The relay starts automatically when the plugin loads. Open the QAM and go to **Decky → Steam Overlay Guard** to check its status.
+4. At a safe point in the game, try the D-pad, left stick, Confirm, Back and shoulder buttons in both menus. Check that the game ignores menu navigation and responds again when you close each menu. With a DualSense Edge, check the gyro before and after each test.
 
-Pour retirer le prototype, fermez le jeu puis désinstallez Steam Overlay Guard dans Decky.
+To remove the prototype, close the game and uninstall Steam Overlay Guard through Decky.
 
-## Fonctionnement et limites
+## How it works and known limitations
 
-Le relais écoute les événements X11 de Big Picture et Gamescope, ainsi que les changements de cible et les entrées D-Bus d’InputPlumber. Il vérifie le jeu au premier plan et la manette reconnue par Steam. Quand un menu prend le focus, le composite passe de `Pass` à `GamepadOnly`. Le relais envoie la navigation à Steam sous forme de commandes manette, sans simuler de clavier. Il rend le mode `Pass` à la fermeture. Aucun sondage continu ni limite de durée du menu.
+The relay listens for X11 events from Big Picture and Gamescope, along with target changes and controller input over InputPlumber's D-Bus interface. It checks the foreground game and the controller Steam recognizes. When a menu takes focus, the relay switches the InputPlumber composite device from `Pass` to `GamepadOnly`. It forwards navigation to Steam as gamepad input without simulating keystrokes, then restores `Pass` when the menu closes. There is no continuous polling or time limit on open menus.
 
-- L’interception affecte tous les lecteurs du composite. Évitez les autres logiciels qui modifient simultanément son mode. Le relais s’abstient si le routage est ambigu, si plusieurs jeux sont actifs ou si les glyphes ne correspondent pas.
-- La pression qui ouvre le QAM peut déjà avoir atteint le jeu. Sur Faceship, elle peut faire sauter le personnage. Une commande peut aussi passer au réveil, à la sortie de la cible Steam Deck ou pendant une relance. Le gyroscope peut rester actif derrière le menu.
-- En cas de panne du relais, un processus de secours tente de restituer les commandes. Decky autorise deux relances automatiques sur 60 secondes glissantes. Après une troisième panne rapprochée, utilisez **Relancer le relais** dans Decky. Pendant l’arrêt, le jeu peut recevoir les commandes des menus. Le secours dépend de la disponibilité d’InputPlumber et ne couvre pas une panne simultanée des deux processus.
-- Le plugin dépend d’interfaces internes de Steam susceptibles de changer. Il utilise le débogueur local de Steam sur `127.0.0.1:8080`, Xwayland sur `:0`, Gamescope, InputPlumber et une unité systemd utilisateur transitoire. Le compte doit déjà pouvoir modifier le mode d’interception. Aucune règle Polkit ni unité permanente n’est installée.
+- Interception affects every application reading the composite device. Avoid running other tools that change its interception mode at the same time. The relay skips protection if routing is ambiguous, multiple games are active or controller prompts remain mismatched.
+- The button press that opens the QAM may reach the game first. In Faceship, this can make the character jump. An input may also reach the game during wake-up, when switching away from the Steam Deck target or while the relay restarts. The gyro may remain active behind the overlay.
+- If the relay crashes, a helper process tries to restore game controls. Decky allows two automatic restarts in a rolling 60-second window. After a third crash in that window, select **Restart relay** in Decky. The game can receive menu inputs while the relay is offline. Recovery requires InputPlumber to be available and cannot cover both processes failing simultaneously.
+- The plugin relies on internal Steam interfaces that may change. It uses Steam's local debugger at `127.0.0.1:8080`, Xwayland on `:0`, Gamescope, InputPlumber and a transient systemd user unit. Your account must already have permission to change the interception mode. The plugin installs no Polkit rules or permanent services.
 
-## Adapter un fork à une autre console
+## Porting a fork to another handheld
 
-Je maintiens cette version pour la Legion Go 2 uniquement. Je ne prendrai pas en charge les autres modèles, faute de pouvoir les tester sur du matériel réel. Les forks sont bienvenus. Le portage peut être relativement simple si la console expose le même routage InputPlumber et le même environnement Steam. Aucune variante de ROG Ally n’a été validée ici.
+I maintain this version for the Legion Go 2 only. I won't be supporting other models because I can't test them on real hardware. Forks are welcome. A port can be relatively straightforward if the handheld uses the same InputPlumber routing and Steam environment. No ROG Ally variant has been tested here.
 
-1. Sur la console cible, inspectez `GamepadOrder` du gestionnaire D-Bus `org.shadowblip.InputPlumber`. Relevez le nom exact du composite intégré, son mode, ses `TargetDevices` et ses `DbusDevices`. Vérifiez la présence d’une seule manette virtuelle et d’une seule route qui émet les signaux `InputEvent`.
-2. Dans [guard.py](guard.py), adaptez le test du nom `Lenovo Legion Go 2` dans `detect()` avec une liste explicite de modèles vérifiés. Conservez les contrôles du mode, du propriétaire D-Bus et du routage. Gardez `deck-uhid` exclu. Pour les deux mêmes cibles virtuelles, commencez avec la table `TYPES` existante.
-3. Vérifiez le nom de la fenêtre Big Picture, l’affichage X11, la correspondance des boutons et les glyphes. En mode Jeu avec un jeu actif et le relais arrêté, lancez `/usr/bin/python3 -IBu guard.py --check`. Ce diagnostic en lecture seule doit aboutir à `ready` avant un essai d’interception.
-4. Testez sur matériel réel les deux menus, les boutons maintenus, le gyro, les changements de cible, la veille, le redémarrage et la reprise après panne. Vérifiez le retour en mode `Pass` avec `inputplumber device 0 intercept get` si le composite concerné est le numéro 0.
+1. On the target handheld, inspect `GamepadOrder` through the `org.shadowblip.InputPlumber` D-Bus service. Record the built-in composite device's exact name, interception mode, `TargetDevices` and `DbusDevices`. Verify that it exposes one virtual gamepad and one D-Bus route emitting `InputEvent` signals.
+2. In [guard.py](guard.py), replace the `Lenovo Legion Go 2` name check in `detect()` with an explicit list of verified models. Keep the mode, D-Bus owner and routing checks. Keep `deck-uhid` excluded. For the same two virtual targets, start with the existing `TYPES` table.
+3. Check the Big Picture window name, X11 display, button mappings and controller prompts. In Game Mode with a game running and the relay stopped, run `/usr/bin/python3 -IBu guard.py --check`. This read-only diagnostic should report `ready` before you test interception.
+4. Test both menus on real hardware, including held buttons, gyro input, target changes, suspend and resume, reboot and crash recovery. If your composite device is number 0, use `inputplumber device 0 intercept get` to verify that it returns to `Pass`.
 
-Une manette USB ou Bluetooth qui contourne InputPlumber demande un autre mécanisme d’interception. Ajouter son nom à la liste ne suffit pas.
+A USB or Bluetooth controller that bypasses InputPlumber requires a separate interception mechanism. Adding its name to the list alone will not work.
 
-## Construire et tester
+## Build and test
 
-Utilisez Node.js avec npm et Python 3. Le relais Linux requiert aussi python-xlib, dbus-python, PyGObject, Soup 3, xwininfo et busctl.
+Use Node.js with npm and Python 3. The Linux relay also requires python-xlib, dbus-python, PyGObject, Soup 3, xwininfo and busctl.
 
 ```sh
 npm ci
@@ -62,12 +64,12 @@ python3 -B -m unittest test_guard test_startup test_recovery
 python3 package_release.py
 ```
 
-Le ZIP installable se trouve dans `build/`. Les tests du secours utilisent des processus jetables sous Linux et sont ignorés sur les autres systèmes.
+The installable ZIP is in `build/`. Recovery tests use disposable processes on Linux and are skipped on other platforms.
 
-## Licence
+## License
 
-Le code original du plugin est sous [licence 0BSD](LICENSE). Vous pouvez le copier, le modifier, le redistribuer et l’intégrer à votre propre projet, y compris commercialement.
+The original plugin code uses the [0BSD license](LICENSE). You may copy, modify, redistribute and integrate it into your own projects, including commercial ones.
 
-L’interface compilée inclut une partie de [@decky/api 1.1.3](https://github.com/SteamDeckHomebrew/loader-api) sous [LGPL 2.1](LICENSE.DECKY). Les dépendances conservent leurs licences respectives. Le ZIP contient les sources de cette bibliothèque dans `source/decky-api/`. Pour reconstruire avec une version modifiée, remplacez la bibliothèque dans `node_modules/@decky/api` après `npm ci`, puis relancez la compilation et la création du ZIP.
+The compiled frontend includes part of [@decky/api 1.1.3](https://github.com/SteamDeckHomebrew/loader-api) under [LGPL 2.1](LICENSE.DECKY). Dependencies retain their respective licenses. The ZIP includes the library sources in `source/decky-api/`. To rebuild with a modified version, replace the library in `node_modules/@decky/api` after running `npm ci`, then repeat the build and packaging steps.
 
-Le mainteneur a défini le comportement et réalisé les essais sur sa Legion Go 2. Codex (OpenAI) a contribué au diagnostic, au développement et aux tests.
+The maintainer defined the behavior and tested it on his Legion Go 2. Codex (OpenAI) contributed to diagnostics, development and testing.

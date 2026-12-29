@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parent
 VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 FILES = ("package.json", "plugin.json", "main.py", "guard.py", "dist/index.js",
-         "README.md", "LICENSE", "LICENSE.DECKY")
+         "README.md", "README.fr.md", "LICENSE", "LICENSE.DECKY")
 
 
 def main():
